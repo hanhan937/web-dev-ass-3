@@ -123,6 +123,8 @@ Render does not provide managed MongoDB. Create a MongoDB database (commonly Mon
 For **`sudoku-api`**:
 - `MONGODB_URI` = your production MongoDB connection string
 - `CLIENT_ORIGIN` = your frontend URL, e.g. `https://sudoku-web.onrender.com`
+- `COOKIE_SECURE` = `true`
+- `COOKIE_SAME_SITE` = `none` (required when frontend/backend are on different domains)
 
 For **`sudoku-web`**:
 - `VITE_API_BASE_URL` = your backend URL, e.g. `https://sudoku-api.onrender.com`
@@ -138,19 +140,41 @@ After setting env vars, trigger redeploy for both services so frontend and backe
 ## Project Writeup
 
 ### Challenges
-The hardest part was moving from a Project 2 front-end Sudoku into a full-stack app without losing clean component structure. The backend required modeling users/games, generating Sudoku boards, and syncing game completion with high scores. Cookie-based session flow and handling logged-out read-only gameplay also required careful UI and API coordination.
+- **Migrating from front-end only to full-stack without breaking game flow:**  
+  Project 2 logic needed to be connected to persisted data (`/api/sudoku`, `/api/highscore`) while still keeping UI components reusable.
+- **Keeping auth secure but simple for the assignment scope:**  
+  We implemented cookie-based auth using HttpOnly cookies and password hashing with bcrypt (`server/routes/userRoutes.js`, `server/middleware/auth.js`), and then wired session checks in the React context (`src/context/AuthContext.jsx`).
+- **Coordinating game state + scoring consistency:**  
+  We had to ensure "solved game" state, leaderboard wins, and per-game winners stay consistent when users finish games (`server/routes/highscoreRoutes.js`).
+- **Handling read-only behavior for logged-out users:**  
+  The app allows browsing games/pages without login, but interaction is restricted at gameplay level (`src/pages/GamePage.jsx` passes `readOnly={!isLoggedIn}`).
 
 ### If Given More Time
-We would add stronger puzzle validation for guaranteed unique solutions on all generated boards, richer account features (profile/history), and better game analytics (time-based leaderboards and per-difficulty filters). We would also improve polish with loading skeletons and more robust error recovery states.
+- Add stricter Sudoku generation/validation guarantees (e.g., stronger uniqueness verification for all generated boards).
+- Add richer player features: profile page, played/solved history, and per-user statistics dashboard.
+- Extend leaderboard functionality: filter by difficulty, fastest completion time, and weekly/monthly ranking views.
+- Improve UX polish with better loading/skeleton states, inline API error recovery, and more accessibility refinements.
 
 ### Assumptions
-For this submission, auth is implemented with secure HttpOnly cookies in local development (`sameSite=lax`, non-HTTPS local host). We assume local Mongo or Docker Mongo is available. Game names are generated from a large randomized word bank to satisfy uniqueness requirements, with collision fallback logic.
+- Assignment usage is mainly local dev + course demo deployment (Render + external MongoDB), not high-scale production traffic.
+- Login/session is maintained by server-side cookie checks (no JWT required for this assignment scope).
+- Difficulty options are limited to `EASY` and `NORMAL` (`server/routes/sudokuRoutes.js`).
+- Game names are generated from a random name utility with collision fallback (`server/utils/gameNames.js`, `server/routes/sudokuRoutes.js`).
+- Local development assumes MongoDB availability (local instance or Docker as documented above).
 
 ### Time Spent
-Roughly 30-35 hours total including front-end game logic from Project 2 carryover, backend API buildout, database wiring, and UI integration/testing.
+Approximately **30-35 hours** total, including:
+- front-end carryover/refactor from Project 2,
+- backend API implementation,
+- MongoDB modeling/integration,
+- auth + session flow integration,
+- testing and deployment setup.
 
 ### Bonus Points Completed
-- **Delete Game (5 pts)** completed with highscore rollback behavior.
+- **Delete Game (5 pts)** — completed.
+  - **Frontend visibility/control:** delete button shown only to logged-in game creator in `src/pages/GamePage.jsx`.
+  - **Backend authorization:** only creator can delete in `server/routes/sudokuRoutes.js` (`DELETE /api/sudoku/:gameId`).
+  - **Required behavior detail:** when a game is deleted, wins are rolled back for users who solved it (`User.updateMany` decrement + completed game cleanup in `server/routes/sudokuRoutes.js`).
 
 ## External Resources / Attribution
 - Course lectures and starter template guidance
