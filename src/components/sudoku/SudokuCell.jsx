@@ -9,7 +9,7 @@ export default function SudokuCell({
   isSelected,
   isLocked,
 }) {
-  const { config, selectCell, updateCellValue } = useSudoku();
+  const { config, selectCell, updateCellValue, readOnly } = useSudoku();
 
   const classNames = ["sudoku-cell"];
 
@@ -32,7 +32,14 @@ export default function SudokuCell({
   }
 
   return (
-    <div className={classNames.join(" ")} onClick={() => selectCell(rowIndex, columnIndex)}>
+    <div
+      className={classNames.join(" ")}
+      onClick={() => {
+        if (!readOnly) {
+          selectCell(rowIndex, columnIndex);
+        }
+      }}
+    >
       {isFixed ? (
         value
       ) : (
@@ -43,8 +50,12 @@ export default function SudokuCell({
           maxLength="1"
           aria-label={`Row ${rowIndex + 1} Column ${columnIndex + 1}`}
           value={value}
-          disabled={isLocked}
-          onFocus={() => selectCell(rowIndex, columnIndex)}
+          disabled={isLocked || readOnly}
+          onFocus={() => {
+            if (!readOnly) {
+              selectCell(rowIndex, columnIndex);
+            }
+          }}
           onChange={(event) =>
             updateCellValue(rowIndex, columnIndex, event.target.value)
           }

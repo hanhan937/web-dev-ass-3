@@ -1,89 +1,127 @@
-# sudoku-website
+# Sudoku Master (CS5610 Project 3)
 
-A multi-page, mobile-friendly Sudoku website built with **React**, **Vite**, and the **Context API**.
+Full-stack Sudoku web app built with React + Express + MongoDB.
 
-The app includes:
-- a home page
-- a mocked game selection page
-- a functional easy 6x6 Sudoku mode
-- a functional normal 9x9 Sudoku mode
-- mocked rules, scores, login, and register pages
+## Team
+- Hanhan Guo
+- Yiwen Hu
 
-The game pages include random puzzle generation, fixed/editable cells, invalid move highlighting, a timer, reset/new game controls, and completion detection.
+## Links
+- Deployed app: TODO (add Render URL)
+- GitHub repo: TODO (add repo URL)
 
-## Deliverables
-- Website: [https://web-dev-ass-2.onrender.com]
-- Repo: [https://github.com/hanhan937/web-dev-ass-2]
-- Collaborators：[ Hanhan Guo; Yiwen Hu]
+## Tech Stack
+- Frontend: React, React Router, Vite
+- Backend: Express, cookie-parser, CORS
+- Database: MongoDB + Mongoose
+- Security: HttpOnly auth cookie, password hashing with bcryptjs
 
+## Rubric Alignment
 
-## How to Run Locally
-1. Clone or download this repository
-2. Install dependencies:
+### Core Functionality and Pages
+- Home page (`/`) with title and links to Play + Rules
+- Selection page (`/games`) with:
+  - Create Normal Game
+  - Create Easy Game
+  - Existing game list (name, difficulty, creator, created date)
+- Game page (`/game/:gameId`) with backend-loaded board state
+- Rules page (`/rules`) with gameplay rules + credits/contact links
+- High score page (`/scores`) sorted by wins desc, then username asc, excludes 0 wins
+- Login page (`/login`) with disabled submit when blank
+- Register page (`/register`) with disabled submit when blank and password check
+- Logged-out users can view all pages/games but cannot interact with board inputs
+- Navbar shows Home + auth actions (login/register or username + logout)
 
+### REST APIs Implemented
+User APIs:
+- `GET /api/user/isLoggedIn`
+- `POST /api/user/login`
+- `POST /api/user/register`
+- `POST /api/logout`
+
+Sudoku APIs:
+- `GET /api/sudoku`
+- `POST /api/sudoku`
+- `GET /api/sudoku/:gameId`
+- `PUT /api/sudoku/:gameId`
+- `DELETE /api/sudoku/:gameId`
+
+Highscore APIs:
+- `GET /api/highscore`
+- `POST /api/highscore`
+- `GET /api/highscore/:gameId`
+
+### MongoDB and Security
+- Mongo collections:
+  - `users`
+  - `sudokugames`
+- Passwords are stored as bcrypt hash (not plaintext)
+- Login state is stored in HttpOnly cookie
+
+### Bonus Implemented
+- **Delete Game (5 pts)**:
+  - If logged-in user is the creator, `Delete Game` button is shown on `/game/:gameId`
+  - Deleting a game calls `DELETE /api/sudoku/:gameId`
+  - Backend rolls back wins for users who completed that game
+
+## Local Development
+
+### 1) Frontend install
 ```bash
 npm install
 ```
 
-3. Start the development server:
-
+### 2) Backend install
 ```bash
+cd server
+npm install
+```
+
+### 3) Start MongoDB (Docker)
+```bash
+docker run -d --name sudoku-mongo -p 27017:27017 -v sudoku-mongo-data:/data/db mongo:7
+```
+
+### 4) Configure backend env
+Create `server/.env`:
+```env
+PORT=4000
+MONGODB_URI=mongodb://127.0.0.1:27017/sudoku_ass3
+CLIENT_ORIGIN=http://localhost:5173
+COOKIE_NAME=sudoku_user
+```
+
+### 5) Run backend
+```bash
+cd server
 npm run dev
 ```
 
-4. Open the local Vite URL shown in the terminal, usually `http://localhost:5173`
-
-To create a production build:
-
+### 6) Run frontend
 ```bash
-npm run build
+cd ..
+npm run dev
 ```
 
-## Pages
-- Home (`/`)
-- Selection (`/games`)
-- Easy Game 6x6 (`/games/easy`)
-- Normal Game 9x9 (`/games/normal`)
-- Rules (`/rules/`)
-- High Scores (`/scores/`)
-- Login (`/login/`)
-- Register (`/register/`)
+## Project Writeup
 
-## Project Structure
-- `src/main.jsx` — React app entry point
-- `src/App.jsx` — top-level app router usage
-- `src/router/routes.jsx` — route definitions for all pages
-- `src/pages/` — page-level React components
-- `src/components/` — shared layout and Sudoku UI components
-- `src/context/SudokuContext.jsx` — Context API state management for Sudoku games
-- `src/utils/sudoku.js` — puzzle generation, validation, and helper logic
-- `css/common.css` — shared base styling
-- `src/styles/pages.css` — page-specific and interactive game styling
+### Challenges
+The hardest part was moving from a Project 2 front-end Sudoku into a full-stack app without losing clean component structure. The backend required modeling users/games, generating Sudoku boards, and syncing game completion with high scores. Cookie-based session flow and handling logged-out read-only gameplay also required careful UI and API coordination.
 
+### If Given More Time
+We would add stronger puzzle validation for guaranteed unique solutions on all generated boards, richer account features (profile/history), and better game analytics (time-based leaderboards and per-difficulty filters). We would also improve polish with loading skeletons and more robust error recovery states.
 
+### Assumptions
+For this submission, auth is implemented with secure HttpOnly cookies in local development (`sameSite=lax`, non-HTTPS local host). We assume local Mongo or Docker Mongo is available. Game names are generated from a large randomized word bank to satisfy uniqueness requirements, with collision fallback logic.
 
-## Reflection / Writeup
+### Time Spent
+Roughly 30-35 hours total including front-end game logic from Project 2 carryover, backend API buildout, database wiring, and UI integration/testing.
 
-### What were some challenges you faced while making this app?
-One of the biggest challenges was turning the Sudoku pages from a mostly visual layout into a working game. Compared with Project 1, this project required much more logic, especially for generating boards, deciding which cells should be editable, checking whether a move is valid, and detecting when the puzzle is complete. Another challenge was organizing the React code in a clean way while using Context API for state management. It also took time to make sure the board looked clear and usable, especially when showing different cell states like selected, fixed, incorrect, and hover.
+### Bonus Points Completed
+- **Delete Game (5 pts)** completed with highscore rollback behavior.
 
-### Given more time, what additional features, functional or design changes would you make?
-If I had more time, I would add a stronger puzzle generation system so that every Sudoku board is guaranteed to have a unique solution. I would also like to add a hint button, note-taking inside cells, and local storage so players can continue their game after refreshing the page. On the design side, I would improve the overall polish of the app with smoother interactions, better feedback, and a more refined visual style. I would also connect the login and high score pages to a backend so user progress and scores could actually be saved.
-
-### What assumptions did you make while working on this assignment?
-One assumption I made was that the non-game pages, like login, register, scores, and game selection, could stay mostly mocked since the instructions said those pages did not need much real functionality yet. I also assumed that the most important functional requirements were on the easy and normal Sudoku pages, especially puzzle generation, input validation, reset, timer, and win detection. 
-
-### How long did this assignment take to complete? (may less than a paragraph in length)
-This assignment took about 20 hours to complete.
-
-### What bonus points did you accomplish?  Please link to code where relevant and add any required details.
-focused on making sure the main required features were finished and working correctly first, and submit as early as possible to get the bonus point.
-
----
-
-## External Resources / Attributions
-- I did not copy any code directly from online sources.
-- The layout and styling were implemented from scratch using HTML and CSS (no external CSS frameworks or JavaScript libraries).
-- Fonts are system fonts, and any icons/images were created by us or included as static assets.
+## External Resources / Attribution
+- Course lectures and starter template guidance
+- npm docs for Express/Mongoose/bcrypt/cookie-parser usage
 
 

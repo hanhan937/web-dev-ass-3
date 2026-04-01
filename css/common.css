@@ -88,6 +88,30 @@ a {
   color: var(--text-light);
 }
 
+.nav-username {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.5rem 0.8rem;
+  border-radius: 8px;
+  font-weight: 700;
+  color: var(--secondary);
+  background: rgba(245, 158, 11, 0.15);
+}
+
+.nav-logout-btn {
+  padding: 0.5rem 0.9rem;
+  font-size: 0.9rem;
+  background: rgba(239, 68, 68, 0.15);
+  color: #fecaca;
+  border: 1px solid rgba(239, 68, 68, 0.25);
+}
+
+.nav-logout-btn:hover {
+  background: rgba(239, 68, 68, 0.25);
+  box-shadow: none;
+  transform: none;
+}
+
 .nav-toggle {
   display: none;
   flex-direction: column;

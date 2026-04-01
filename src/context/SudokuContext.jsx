@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { apiRequest } from "../api/client";
 import {
   calculateInvalidCells,
   cloneBoardState,
@@ -14,7 +15,27 @@ const SudokuContext = createContext(null);
 const createFalseGrid = (size) =>
   Array.from({ length: size }, () => Array.from({ length: size }, () => false));
 
-export function SudokuProvider({ mode, children }) {
+const createTrueGrid = (size) =>
+  Array.from({ length: size }, () => Array.from({ length: size }, () => true));
+
+const isFilledBoard = (board) =>
+  Array.isArray(board) &&
+  board.length > 0 &&
+  board.every((row) => Array.isArray(row) && row.length === board.length);
+
+const normalizeBoardValues = (board) =>
+  board.map((row) => row.map((value) => (value === "" ? "" : String(value))));
+
+export function SudokuProvider({
+  mode,
+  children,
+  gameId = "",
+  providedInitialBoard = null,
+  providedSolution = null,
+  providedFixedCells = null,
+  startCompleted = false,
+  readOnly = false,
+}) {
   const config = MODE_CONFIGS[mode];
   const [board, setBoard] = useState([]);
   const [initialBoard, setInitialBoard] = useState([]);
@@ -24,8 +45,60 @@ export function SudokuProvider({ mode, children }) {
   const [selectedCell, setSelectedCell] = useState(null);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [isComplete, setIsComplete] = useState(false);
+  const [completedFromServer, setCompletedFromServer] = useState(false);
+  const [completionSaved, setCompletionSaved] = useState(false);
+
+  const initializeGameState = () => {
+    const hasProvidedBoards =
+      isFilledBoard(providedInitialBoard) && isFilledBoard(providedSolution);
+
+    const generatedGame = hasProvidedBoards ? null : createSudokuGame(mode);
+    const nextInitialBoard = hasProvidedBoards
+      ? normalizeBoardValues(providedInitialBoard)
+      : generatedGame.initialBoard;
+    const nextSolution = hasProvidedBoards
+      ? normalizeBoardValues(providedSolution)
+      : generatedGame.solution;
+
+    const nextFixedCells =
+      hasProvidedBoards && isFilledBoard(providedFixedCells)
+        ? providedFixedCells.map((row) => [...row])
+        : nextInitialBoard.map((row) => row.map((value) => value !== ""));
+
+    const size = nextSolution.length;
+    const isServerCompleted = Boolean(startCompleted);
+
+    if (isServerCompleted) {
+      setBoard(cloneBoardState(nextSolution));
+      setInitialBoard(cloneBoardState(nextInitialBoard));
+      setSolution(cloneBoardState(nextSolution));
+      setFixedCells(createTrueGrid(size));
+      setInvalidCells(createFalseGrid(size));
+      setSelectedCell(null);
+      setElapsedSeconds(0);
+      setIsComplete(true);
+      setCompletedFromServer(true);
+      setCompletionSaved(true);
+      return;
+    }
+
+    setBoard(cloneBoardState(nextInitialBoard));
+    setInitialBoard(cloneBoardState(nextInitialBoard));
+    setSolution(cloneBoardState(nextSolution));
+    setFixedCells(nextFixedCells);
+    setInvalidCells(createFalseGrid(size));
+    setSelectedCell(null);
+    setElapsedSeconds(0);
+    setIsComplete(false);
+    setCompletedFromServer(false);
+    setCompletionSaved(false);
+  };
 
   const startNewGame = () => {
+    if (readOnly) {
+      return;
+    }
+
     const nextGame = createSudokuGame(mode);
     const emptyInvalidCells = createFalseGrid(nextGame.config.size);
 
@@ -37,10 +110,12 @@ export function SudokuProvider({ mode, children }) {
     setSelectedCell(null);
     setElapsedSeconds(0);
     setIsComplete(false);
+    setCompletedFromServer(false);
+    setCompletionSaved(false);
   };
 
   const resetGame = () => {
-    if (initialBoard.length === 0) {
+    if (initialBoard.length === 0 || readOnly) {
       return;
     }
 
@@ -49,10 +124,11 @@ export function SudokuProvider({ mode, children }) {
     setSelectedCell(null);
     setElapsedSeconds(0);
     setIsComplete(false);
+    setCompletedFromServer(false);
   };
 
   const selectCell = (rowIndex, columnIndex) => {
-    if (fixedCells[rowIndex]?.[columnIndex] || isComplete) {
+    if (readOnly || fixedCells[rowIndex]?.[columnIndex] || isComplete) {
       setSelectedCell(null);
       return;
     }
@@ -63,6 +139,7 @@ export function SudokuProvider({ mode, children }) {
   const updateCellValue = (rowIndex, columnIndex, rawValue) => {
     if (
       isComplete ||
+      readOnly ||
       fixedCells[rowIndex]?.[columnIndex] ||
       solution.length === 0
     ) {
@@ -94,11 +171,37 @@ export function SudokuProvider({ mode, children }) {
   };
 
   useEffect(() => {
-    startNewGame();
-  }, [mode]);
+    initializeGameState();
+  }, [mode, providedInitialBoard, providedSolution, providedFixedCells, startCompleted]);
 
   useEffect(() => {
-    if (board.length === 0 || isComplete) {
+    if (!gameId || !isComplete || completionSaved || completedFromServer) {
+      return;
+    }
+
+    let active = true;
+    apiRequest("/api/highscore", {
+      method: "POST",
+      body: JSON.stringify({ gameId }),
+    })
+      .then(() => {
+        if (active) {
+          setCompletionSaved(true);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setCompletionSaved(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [gameId, isComplete, completionSaved, completedFromServer]);
+
+  useEffect(() => {
+    if (board.length === 0 || isComplete || readOnly) {
       return undefined;
     }
 
@@ -121,8 +224,11 @@ export function SudokuProvider({ mode, children }) {
       elapsedSeconds,
       formattedTime: formatElapsedTime(elapsedSeconds),
       isComplete,
+      readOnly,
       completionMessage: isComplete
-        ? "Congratulations! You solved the puzzle."
+        ? completedFromServer
+          ? "You already solved this game."
+          : "Congratulations! You solved the puzzle."
         : "",
       startNewGame,
       resetGame,
@@ -140,6 +246,8 @@ export function SudokuProvider({ mode, children }) {
       selectedCell,
       elapsedSeconds,
       isComplete,
+      readOnly,
+      completedFromServer,
     ],
   );
 

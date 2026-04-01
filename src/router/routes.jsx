@@ -1,5 +1,6 @@
 import Layout from "../components/Layout";
 import EasyGamePage from "../pages/EasyGamePage";
+import GamePage from "../pages/GamePage";
 import GamesPage from "../pages/GamesPage";
 import HomePage from "../pages/HomePage";
 import LoginPage from "../pages/LoginPage";
@@ -18,6 +19,10 @@ const routes = [
   {
     path: "/games",
     element: withLayout(<GamesPage />),
+  },
+  {
+    path: "/game/:gameId",
+    element: withLayout(<GamePage />),
   },
   {
     path: "/games/easy",

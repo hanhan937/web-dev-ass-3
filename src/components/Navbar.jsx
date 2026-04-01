@@ -1,6 +1,7 @@
 import { NavLink } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
-const navItems = [
+const loggedOutItems = [
   { to: "/", label: "Home", end: true },
   { to: "/games", label: "Play" },
   { to: "/rules", label: "Rules" },
@@ -9,7 +10,17 @@ const navItems = [
   { to: "/register", label: "Register" },
 ];
 
+const loggedInItems = [
+  { to: "/", label: "Home", end: true },
+  { to: "/games", label: "Play" },
+  { to: "/rules", label: "Rules" },
+  { to: "/scores", label: "Scores" },
+];
+
 export default function Navbar() {
+  const { isLoggedIn, username, logout } = useAuth();
+  const navItems = isLoggedIn ? loggedInItems : loggedOutItems;
+
   return (
     <nav className="navbar">
       <NavLink to="/" className="nav-logo">
@@ -27,6 +38,18 @@ export default function Navbar() {
             </NavLink>
           </li>
         ))}
+        {isLoggedIn ? (
+          <>
+            <li>
+              <span className="nav-username">@{username}</span>
+            </li>
+            <li>
+              <button type="button" className="btn nav-logout-btn" onClick={logout}>
+                Logout
+              </button>
+            </li>
+          </>
+        ) : null}
       </ul>
     </nav>
   );

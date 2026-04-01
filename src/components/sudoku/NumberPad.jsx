@@ -1,7 +1,8 @@
 import { useSudoku } from "../../context/SudokuContext";
 
 export default function NumberPad() {
-  const { config, selectedCell, applyNumberPadValue, isComplete } = useSudoku();
+  const { config, selectedCell, applyNumberPadValue, isComplete, readOnly } =
+    useSudoku();
 
   const gridClassName =
     config.key === "normal" ? "number-pad number-pad-normal" : "number-pad";
@@ -15,7 +16,7 @@ export default function NumberPad() {
             type="button"
             className="number-btn"
             onClick={() => applyNumberPadValue(value)}
-            disabled={isComplete}
+            disabled={isComplete || readOnly}
           >
             {value}
           </button>
@@ -25,7 +26,9 @@ export default function NumberPad() {
       <p className="number-pad-hint">
         {selectedCell
           ? "Tip: click a number to fill the selected cell."
-          : "Select an editable cell, then type or use the number pad."}
+          : readOnly
+            ? "Read-only mode while logged out."
+            : "Select an editable cell, then type or use the number pad."}
       </p>
     </div>
   );

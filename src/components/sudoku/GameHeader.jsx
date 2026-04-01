@@ -1,7 +1,7 @@
 import { useSudoku } from "../../context/SudokuContext";
 
 export default function GameHeader({ title, subtitle, badgeLabel }) {
-  const { formattedTime, completionMessage, config } = useSudoku();
+  const { formattedTime, completionMessage, config, readOnly } = useSudoku();
 
   return (
     <>
@@ -30,7 +30,9 @@ export default function GameHeader({ title, subtitle, badgeLabel }) {
             }`}
           >
             {completionMessage ||
-              "Fill every editable cell. Incorrect entries show in red."}
+              (readOnly
+                ? "Login to interact with the puzzle."
+                : "Fill every editable cell. Incorrect entries show in red.")}
           </p>
         </div>
       </div>

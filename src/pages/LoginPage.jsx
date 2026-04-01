@@ -1,6 +1,35 @@
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
 export default function LoginPage() {
+  const navigate = useNavigate();
+  const { login } = useAuth();
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const canSubmit = username.trim() && password && !loading;
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    if (!canSubmit) {
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setErrorMessage("");
+      await login({ username: username.trim(), password });
+      navigate("/games");
+    } catch (error) {
+      setErrorMessage(error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <>
       <div className="page-title">
@@ -18,15 +47,27 @@ export default function LoginPage() {
             <p>Enter your credentials to continue</p>
           </div>
 
-          <div className="auth-form">
+          <form className="auth-form" onSubmit={handleSubmit}>
             <div className="form-group">
               <label htmlFor="username">Username</label>
-              <input type="text" id="username" placeholder="Enter your username" />
+              <input
+                type="text"
+                id="username"
+                placeholder="Enter your username"
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
+              />
             </div>
 
             <div className="form-group">
               <label htmlFor="password">Password</label>
-              <input type="password" id="password" placeholder="Enter your password" />
+              <input
+                type="password"
+                id="password"
+                placeholder="Enter your password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
             </div>
 
             <div className="remember-row">
@@ -39,10 +80,12 @@ export default function LoginPage() {
               </Link>
             </div>
 
-            <button type="button" className="btn btn-primary">
-              Sign In
+            {errorMessage ? <p className="form-error">{errorMessage}</p> : null}
+
+            <button type="submit" className="btn btn-primary" disabled={!canSubmit}>
+              {loading ? "Signing In..." : "Sign In"}
             </button>
-          </div>
+          </form>
 
           <div className="auth-divider">or</div>
 

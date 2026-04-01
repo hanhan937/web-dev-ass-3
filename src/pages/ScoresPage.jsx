@@ -1,4 +1,28 @@
+import { useEffect, useState } from "react";
+import { apiRequest } from "../api/client";
+
 export default function ScoresPage() {
+  const [scores, setScores] = useState([]);
+  const [errorMessage, setErrorMessage] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    apiRequest("/api/highscore")
+      .then((data) => {
+        if (active) {
+          setScores(data);
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          setErrorMessage(error.message);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <>
       <div className="page-title">
@@ -9,7 +33,8 @@ export default function ScoresPage() {
       <div className="scores-wrap">
         <div className="card scores-card">
           <h2>Leaderboard</h2>
-          <p># Usernames and scores are examples.</p>
+          <p>Ordered by wins (descending), then username.</p>
+          {errorMessage ? <p className="form-error">{errorMessage}</p> : null}
 
           <div className="table-wrap" aria-label="High score table">
             <table>
@@ -21,23 +46,19 @@ export default function ScoresPage() {
                 </tr>
               </thead>
               <tbody>
-                <tr>
-                  <td className="rank">#1</td>
-                  <td>Elisa</td>
-                  <td className="completed">284</td>
-                </tr>
-                <tr>
-                  <td className="rank">#2</td>
-                  <td>Wong</td>
-                  <td className="completed">251</td>
-                </tr>
-                {[3, 4, 5, 6, 7].map((rank) => (
-                  <tr key={rank}>
-                    <td className="rank">#{rank}</td>
-                    <td></td>
-                    <td className="completed"></td>
+                {scores.length > 0 ? (
+                  scores.map((score, index) => (
+                    <tr key={score.username}>
+                      <td className="rank">#{index + 1}</td>
+                      <td>{score.username}</td>
+                      <td className="completed">{score.wins}</td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={3}>No completed games yet.</td>
                   </tr>
-                ))}
+                )}
               </tbody>
             </table>
           </div>
