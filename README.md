@@ -7,8 +7,8 @@ Full-stack Sudoku web app built with React + Express + MongoDB.
 - Yiwen Hu
 
 ## Links
-- Deployed app: TODO (add Render URL)
-- GitHub repo: TODO (add repo URL)
+- Deployed app: [https://hanhan-guo-project3.onrender.com/](https://hanhan-guo-project3.onrender.com/)
+- GitHub repo: [https://github.com/hanhan937/web-dev-ass-3](https://github.com/hanhan937/web-dev-ass-3)
 
 ## Tech Stack
 - Frontend: React, React Router, Vite
