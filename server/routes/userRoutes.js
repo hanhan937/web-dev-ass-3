@@ -14,8 +14,8 @@ const normalizePassword = (value) => String(value || "");
 const setUserCookie = (res, username) => {
   res.cookie(config.cookieName, username, {
     httpOnly: true,
-    sameSite: "lax",
-    secure: false,
+    sameSite: config.cookieSameSite,
+    secure: config.cookieSecure,
     maxAge: 1000 * 60 * 60 * 24 * 7,
   });
 };
@@ -86,7 +86,10 @@ router.post("/login", async (req, res) => {
 });
 
 router.post("/logout", (req, res) => {
-  res.clearCookie(config.cookieName);
+  res.clearCookie(config.cookieName, {
+    sameSite: config.cookieSameSite,
+    secure: config.cookieSecure,
+  });
   return res.json({ ok: true });
 });
 

@@ -103,6 +103,38 @@ cd ..
 npm run dev
 ```
 
+## Deploy on Render
+
+This repo uses a split deployment:
+- **`sudoku-api`**: Node web service (Express backend)
+- **`sudoku-web`**: Static site (Vite frontend)
+
+### 1) Prepare MongoDB for production
+Render does not provide managed MongoDB. Create a MongoDB database (commonly MongoDB Atlas) and copy its connection string for `MONGODB_URI`.
+
+### 2) Deploy from Blueprint
+1. In Render, click **New +** -> **Blueprint**.
+2. Connect this GitHub repo.
+3. Render will detect `render.yaml` and create:
+   - `sudoku-api` web service
+   - `sudoku-web` static site
+
+### 3) Set required env vars in Render
+For **`sudoku-api`**:
+- `MONGODB_URI` = your production MongoDB connection string
+- `CLIENT_ORIGIN` = your frontend URL, e.g. `https://sudoku-web.onrender.com`
+
+For **`sudoku-web`**:
+- `VITE_API_BASE_URL` = your backend URL, e.g. `https://sudoku-api.onrender.com`
+
+### 4) Redeploy after env updates
+After setting env vars, trigger redeploy for both services so frontend and backend pick up the new values.
+
+### 5) Verify
+- Open frontend URL and ensure pages load.
+- Register/login to confirm auth cookie works over HTTPS.
+- Create/load/delete a game to verify backend + DB connectivity.
+
 ## Project Writeup
 
 ### Challenges

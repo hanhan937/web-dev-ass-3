@@ -24,7 +24,10 @@ app.get("/api/health", (_req, res) => {
 
 app.use("/api/user", userRoutes);
 app.post("/api/logout", (_req, res) => {
-  res.clearCookie(config.cookieName);
+  res.clearCookie(config.cookieName, {
+    sameSite: config.cookieSameSite,
+    secure: config.cookieSecure,
+  });
   res.json({ ok: true });
 });
 app.use("/api/sudoku", sudokuRoutes);
